@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1" />
+<title>Tic Tac Toe – Neon (O vs X)</title>
+<style>
+  :root{
+    --bg1:#0b0220;
+    --bg2:#2a1a55;
+    --accent:#8ef0ff;
+    --xcolor:#ffb3a7;
+    --ocurrent:#8ee7ff;
+    --grid:#5b3ca5;
+    --win:#7df3ff;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color: transparent;}
+  html,body{height:100%; margin:0; font-family: ui-sans-serif,system-ui,Segoe UI,Roboto,Helvetica,Arial;}
+  body{
+    background: radial-gradient(1200px 700px at 20% 10%,#1a0f3f 0%,#0d0730 50%,#09051f 70%,#060317 100%), 
+                radial-gradient(800px 500px at 80% 80%,#1c0f47 0%,#0b0626 60%,#07041a 100%);
+    color:#e7eeff; display:flex; align-items:center; justify-content:center; padding:18px;
+    padding-bottom:80px; /* नीचे ads के लिए जगह */
+  }
+
+  .game-wrap{width:min(95vw,560px); position:relative;}
+  .vs{display:flex; align-items:center; justify-content:center; gap:14px; margin-bottom:14px; font-weight:700; letter-spacing:.8px;}
+  .vs .o, .vs .x{font-size:28px; line-height:1; position:relative; padding:6px 10px; border-radius:14px;}
+  .vs .o{color:var(--ocurrent); text-shadow:0 0 10px #5fe5ff,0 0 18px #5fe5ff;}
+  .vs .x{color:var(--xcolor); text-shadow:0 0 10px #ffc7bd,0 0 18px #ffc7bd;}
+  .label{font-size:12px; opacity:.8; display:block; margin-top:4px; text-align:center; font-weight:600}
+
+  .board{aspect-ratio:1/1; width:100%; border-radius:22px; padding:10px;
+    background: rgba(255,255,255,0.02);
+    box-shadow: inset 0 0 0 2px rgba(255,255,255,0.04), 0 10px 40px rgba(0,0,0,.45);
+    position:relative;}
+  .grid{display:grid; grid-template-columns:repeat(3,1fr); gap:8px; height:100%; border-radius:14px; position:relative;}
+  .cell{
+    background: rgba(20,10,60,.35);
+    outline:1.5px solid rgba(140,120,220,.45);
+    border-radius:14px;
+    display:flex; align-items:center; justify-content:center;
+    font-size: clamp(44px, 13vw, 92px);
+    font-weight:900;
+    user-select:none; cursor:pointer; position:relative;
+    transition: transform .05s ease;
+    color:#cdd3ff; text-shadow:0 0 0 transparent;
+  }
+  .cell:active{ transform: scale(.98); }
+  .cell.disabled{ pointer-events:none; }
+  .cell.o{ color:var(--ocurrent); text-shadow:0 0 12px #5fe5ff, 0 0 24px #5fe5ff, 0 0 38px #5fe5ff; }
+  .cell.x{ color:var(--xcolor); text-shadow:0 0 12px #ffc7bd, 0 0 24px #ffc7bd, 0 0 38px #ffc7bd; }
+
+  .overlay{position:absolute; inset:10px; pointer-events:none;
+    filter: drop-shadow(0 0 6px var(--win)) drop-shadow(0 0 16px var(--win));}
+  .win-line{stroke: var(--win); stroke-width:12; stroke-linecap:round; opacity:0; transition: opacity .2s ease;}
+  .show-line .win-line{ opacity:1; }
+
+  .hud{ display:flex; align-items:center; justify-content:space-between; margin-top:14px; gap:10px;}
+  .status{ font-weight:700; letter-spacing:.3px; opacity:.95}
+  .btn{appearance:none; border:none; padding:10px 16px; border-radius:999px; font-weight:800; letter-spacing:.5px;
+    background:linear-gradient(135deg,#5fe5ff33,#ffffff08);
+    color:#dff8ff; cursor:pointer; box-shadow: 0 0 0 2px #7df3ff33, 0 6px 22px rgba(0,0,0,.35);}
+  .btn:active{ transform: translateY(1px); }
+
+  .start{position:fixed; inset:0; display:flex; align-items:center; justify-content:center; padding:24px;
+    background: radial-gradient(900px 600px at 30% 20%, #1a0f45 0, #0c072e 60%, #08051c 100%);
+    z-index:5;}
+  .card{width:min(92vw,560px); border-radius:28px; padding:28px 22px 22px;
+    background: rgba(255,255,255,.03); 
+    box-shadow: inset 0 0 0 2px rgba(255,255,255,.05), 0 20px 60px rgba(0,0,0,.6);
+    text-align:center;}
+  .title{font-size:clamp(26px,7vw,38px); font-weight:900; margin:2px 0 14px;
+    color:#e7eeff; text-shadow:0 0 12px #9cecff55;}
+  .start .bigbtn{margin-top:8px; font-size:clamp(16px,4.5vw,20px); padding:14px 22px;
+    background:linear-gradient(135deg,#5fe5ff55,#ffffff14);}
+  .hint{opacity:.8; font-size:14px; margin-top:12px}
+  .credits{opacity:.6; font-size:12px; margin-top:10px}
+
+  #ad-container {position: fixed; bottom: 0; left: 0; right: 0; text-align: center; z-index: 9999; background: #000; padding: 5px 0;}
+</style>
+</head>
+<body>
+  <!-- START SCREEN -->
+  <div class="start" id="start">
+    <div class="card">
+      <div class="title">Tic Tac Toe – Neon</div>
+      <button class="btn bigbtn" id="startAI">Start vs Computer</button>
+      <button class="btn bigbtn" id="startPVP">Start vs Friend</button>
+      <div class="hint">O हमेशा पहले खेलेगा</div>
+      <div class="credits">Mobile friendly • Single HTML file</div>
+    </div>
+  </div>
+
+  <!-- GAME -->
+  <div class="game-wrap" aria-live="polite">
+    <div class="vs">
+      <div class="o">O<div class="label">PLAYER 1</div></div>
+      <div>vs</div>
+      <div class="x">X<div class="label" id="xLabel">COMPUTER</div></div>
+    </div>
+
+    <div class="board" id="board">
+      <div class="grid" id="grid">
+        <div class="cell" data-idx="0"></div>
+        <div class="cell" data-idx="1"></div>
+        <div class="cell" data-idx="2"></div>
+        <div class="cell" data-idx="3"></div>
+        <div class="cell" data-idx="4"></div>
+        <div class="cell" data-idx="5"></div>
+        <div class="cell" data-idx="6"></div>
+        <div class="cell" data-idx="7"></div>
+        <div class="cell" data-idx="8"></div>
+      </div>
+      <svg class="overlay" viewBox="0 0 100 100" preserveAspectRatio="none">
+        <line id="line" class="win-line" x1="0" y1="0" x2="100" y2="100"></line>
+      </svg>
+    </div>
+
+    <div class="hud">
+      <div class="status" id="status">शुरू करने के लिए mode चुनें</div>
+      <div><button class="btn" id="reset">Reset</button></div>
+    </div>
+  </div>
+
+  <!-- ADS -->
+  <div id="ad-container">
+    <script type="text/javascript">
+      atOptions = {
+        'key' : '63b85a6e0ff9f9a6badec4432eadf5b7',
+        'format' : 'iframe','height' : 50,'width' : 320,'params' : {}
+      };
+    </script>
+    <script type="text/javascript" src="//www.highperformanceformat.com/63b85a6e0ff9f9a6badec4432eadf5b7/invoke.js"></script>
+  </div>
+
+<script>
+(function(){
+  const grid = document.getElementById('grid');
+  const statusEl = document.getElementById('status');
+  const startOverlay = document.getElementById('start');
+  const startAI = document.getElementById('startAI');
+  const startPVP = document.getElementById('startPVP');
+  const resetBtn = document.getElementById('reset');
+  const boardBox = document.getElementById('board');
+  const svgLine = document.getElementById('line');
+  const xLabel = document.getElementById('xLabel');
+
+  const WINS = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+  const lineMap = {
+    "0,1,2":[[10,16],[90,16]], "3,4,5":[[10,50],[90,50]], "6,7,8":[[10,84],[90,84]],
+    "0,3,6":[[16,10],[16,90]], "1,4,7":[[50,10],[50,90]], "2,5,8":[[84,10],[84,90]],
+    "0,4,8":[[12,12],[88,88]], "2,4,6":[[88,12],[12,88]]
+  };
+
+  let board = Array(9).fill('');
+  let active = false; 
+  let mode = ""; // "ai" or "pvp"
+  let human = 'O', ai = 'X', turn = 'O';
+
+  function startGame(m){
+    mode = m;
+    xLabel.textContent = (mode==="ai"?"COMPUTER":"PLAYER 2");
+    startOverlay.style.display='none';
+    resetBoard();
+    active = true;
+    turn = 'O';
+    statusEl.textContent = "O की चाल";
+  }
+
+  function resetBoard(){
+    board = Array(9).fill('');
+    [...grid.children].forEach(c=>{
+      c.textContent=''; c.classList.remove('o','x','disabled');
+    });
+    boardBox.classList.remove('show-line');
+    svgLine.setAttribute('x1',0); svgLine.setAttribute('y1',0);
+    svgLine.setAttribute('x2',0); svgLine.setAttribute('y2',0);
+  }
+
+  function availableMoves(b){ return b.map((v,i)=>v===''?i:null).filter(v=>v!==null); }
+  function winner(b){
+    for(const w of WINS){const [a,b1,c]=w; if(b[a] && b[a]===b[b1] && b[a]===b[c]) return {player:b[a], combo:w};}
+    if(!b.includes('')) return {player:'tie', combo:null};
+    return null;
+  }
+
+  function place(i,p){
+    board[i]=p; const cell=grid.children[i];
+    cell.textContent=p; cell.classList.add(p.toLowerCase()); cell.classList.add('disabled');
+  }
+
+  function handleClick(e){
+    if(!active) return;
+    const cell=e.target.closest('.cell'); if(!cell) return;
+    const i=+cell.dataset.idx; if(board[i]!=='') return;
+
+    if(mode==="ai"){
+      place(i,human);
+      let res=winner(board); if(res){end(res);return;}
+      statusEl.textContent="कंप्यूटर सोच रहा है…";
+      [...grid.children].forEach(c=>c.classList.add('disabled'));
+      setTimeout(()=>{
+        const move=bestMove(board); place(move,ai);
+        let r2=winner(board); if(r2){end(r2);return;}
+        [...grid.children].forEach((c,idx)=>{ if(board[idx]==='') c.classList.remove('disabled'); });
+        statusEl.textContent="आपकी चाल (O)";
+      },400);
+    }else{ // PVP
+      place(i,turn);
+      let res=winner(board); if(res){end(res);return;}
+      turn=(turn==='O'?'X':'O');
+      statusEl.textContent=turn+" की चाल";
+    }
+  }
+
+  function end(res){
+    active=false;
+    [...grid.children].forEach(c=>c.classList.add('disabled'));
+    if(res.player==='tie'){ statusEl.textContent='ड्रॉ! Reset दबाएँ.'; }
+    else{ drawWinLine(res.combo); statusEl.textContent=(res.player==='O'?'O जीता 🥳': 'X जीता 🎉')+' Reset दबाएँ.'; }
+  }
+
+  function drawWinLine(combo){
+    if(!combo) return; const key=combo.slice().sort((a,b)=>a-b).join(','); const pts=lineMap[key];
+    if(!pts) return; svgLine.setAttribute('x1',pts[0][0]); svgLine.setAttribute('y1',pts[0][1]);
+    svgLine.setAttribute('x2',pts[1][0]); svgLine.setAttribute('y2',pts[1][1]); boardBox.classList.add('show-line');
+  }
+
+  function bestMove(b){
+    let bestScore=-Infinity, move=-1;
+    for(const i of availableMoves(b)){
+      b[i]=ai; const score=minimax(b,0,false,-Infinity,+Infinity); b[i]='';
+      if(score>bestScore){bestScore=score; move=i;}
+    }
+    return move;
+  }
+  const scores={'X':10,'O':-10,'tie':0};
+  function minimax(b,depth,isMax,alpha,beta){
+    const res=winner(b);
+    if(res){const base=scores[res.player]; if(res.player==='X') return base-depth; if(res.player==='O') return base+depth; return base;}
+    if(isMax){
+      let best=-Infinity;
+      for(const i of availableMoves(b)){b[i]=ai; const val=minimax(b,depth+1,false,alpha,beta); b[i]=''; best=Math.max(best,val); alpha=Math.max(alpha,val); if(beta<=alpha) break;}
+      return best;
+    }else{
+      let best=Infinity;
+      for(const i of availableMoves(b)){b[i]=human; const val=minimax(b,depth+1,true,alpha,beta); b[i]=''; best=Math.min(best,val); beta=Math.min(beta,val); if(beta<=alpha) break;}
+      return best;
+    }
+  }
+
+  grid.addEventListener('click',handleClick);
+  startAI.addEventListener('click',()=>startGame("ai"));
+  startPVP.addEventListener('click',()=>startGame("pvp"));
+  resetBtn.addEventListener('click',()=>{resetBoard(); active=true; turn='O'; statusEl.textContent='नई बाज़ी! O की चाल';});
+})();
+</script>
+</body>
+</html>
